@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 app = FastAPI(title='AI Chatbot')
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 log = logging.getLogger('chatbot')
-MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.1-flash-lite')
 lock = Lock()
 state = {'model': MODEL, 'timeout': 30, 'provider': 'normal'}
 
