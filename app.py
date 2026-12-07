@@ -10,8 +10,9 @@ from pydantic import BaseModel, Field
 app = FastAPI(title='AI Chatbot')
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 log = logging.getLogger('chatbot')
-MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.1-flash-lite')
+MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 lock = Lock()
+chat_times = []
 state = {'model': MODEL, 'timeout': 30, 'provider': 'normal'}
 
 def event(level, name, **fields):
@@ -82,7 +83,12 @@ def generate(message):
         event(logging.ERROR,'CHAT_FAILED',request_id=rid,error_type=type(e).__name__,status=502,file='app.py'); raise HTTPException(502,'Provider response failed')
 @app.post('/chat')
 def chat(body: Chat, request: Request):
-    admin(request)
+    now = time.monotonic()
+    with lock:
+        chat_times[:] = [t for t in chat_times if now - t < 60]
+        if len(chat_times) >= 10:
+            raise HTTPException(429, 'Demo chat rate limit; try again shortly')
+        chat_times.append(now)
     return generate(body.message)
 @app.post('/admin/verify')
 def verify(request: Request):
